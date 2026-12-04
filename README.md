@@ -844,14 +844,6 @@ We’re looking for developers to improve AgenticSeek! Check out open issues or 
 
 ## Sponsors:
 
-### SerpAPI
-
-<a href="https://serpapi.com/"><img src="./media/banners/sponsor_banner_serpapi.png" height="350" alt="SerpApi Banner" ></a>
-
-Want to level up AgenticSeek capabilities with features like flight search, trip planning, or snagging the best shopping deals? Consider crafting a custom tool with SerpApi to unlock more Jarvis-like capabilities. With SerpApi, you can turbocharge your agent for specialized tasks while staying in full control.
-
-See [Contributing.md](./docs/CONTRIBUTING.md) to learn how to integrate custom tools!
-
 ### Byteful
 
 <a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=agenticseek_github_sponsorship"><img src="./media/banners/Byteful%20149x47.png" height="30" alt="Byteful"></a>
@@ -861,6 +853,14 @@ See [Contributing.md](./docs/CONTRIBUTING.md) to learn how to integrate custom t
 Byteful supplies ethical residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools. Use code `AGENTICSEEK10`: 10% off residential proxies.
 
 See the [Byteful proxy guide](./docs/BYTEFUL_PROXIES.md) to learn how to route AgenticSeek's web searches and browser through Byteful proxies.
+
+### SerpAPI
+
+<a href="https://serpapi.com/"><img src="./media/banners/sponsor_banner_serpapi.png" height="350" alt="SerpApi Banner" ></a>
+
+Want to level up AgenticSeek capabilities with features like flight search, trip planning, or snagging the best shopping deals? Consider crafting a custom tool with SerpApi to unlock more Jarvis-like capabilities. With SerpApi, you can turbocharge your agent for specialized tasks while staying in full control.
+
+See [Contributing.md](./docs/CONTRIBUTING.md) to learn how to integrate custom tools!
 
 ## Maintainers:
 
