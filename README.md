@@ -852,6 +852,16 @@ Want to level up AgenticSeek capabilities with features like flight search, trip
 
 See [Contributing.md](./docs/CONTRIBUTING.md) to learn how to integrate custom tools!
 
+### Byteful
+
+<a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=agenticseek_github_sponsorship"><img src="./media/banners/Byteful%20149x47.png" height="30" alt="Byteful"></a>
+
+<a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=agenticseek_github_sponsorship"><img src="./media/banners/agenticSeek_Byteful_Wide.png" alt="Byteful: proud sponsor of agenticSeek. Use code AGENTICSEEK10 for 10% off."></a>
+
+Byteful supplies ethical residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools. Use code `AGENTICSEEK10`: 10% off residential proxies.
+
+See the [Byteful proxy guide](./docs/BYTEFUL_PROXIES.md) to learn how to route AgenticSeek's web searches and browser through Byteful proxies.
+
 ## Maintainers:
 
  **Core (Agents, Tools, Systems, Searxng, Backend)**
