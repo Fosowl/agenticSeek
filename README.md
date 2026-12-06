@@ -134,7 +134,7 @@ To run LLMs locally, you'll need sufficient hardware. At a minimum, a GPU capabl
 
 Start your local provider (for example with ollama):
 
-Unless you wish to to run AgenticSeek on host (CLI mode), export or set the provider listen address:
+Unless you wish to run AgenticSeek on host (CLI mode), export or set the provider listen address:
 
 ```sh
 export OLLAMA_HOST=0.0.0.0:11434
