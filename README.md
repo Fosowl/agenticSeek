@@ -74,6 +74,7 @@ ANTHROPIC_API_KEY='optional'
 
 Update the `.env` file with your own values as needed:
 
+- **BACKEND_PORT** sets the local backend port (default `7777`). With Docker Compose, the web UI follows that port when `REACT_APP_BACKEND_URL` is empty. If an older `.env` still has `REACT_APP_BACKEND_URL=http://localhost:7777`, clear it to use the generated URL, or set an explicit URL for your reverse proxy.
 - **SEARXNG_PORT**: The **host** port Docker publishes SearXNG on. If port `8080` is already taken on your machine, set another one (e.g. `8001`). Inside Docker the container always listens on `8080` — this variable never changes that.
 - **SEARXNG_BASE_URL**: The address the **backend** uses to reach SearXNG. It is set here in `.env` (not in `config.ini`) and depends only on where the backend runs:
 

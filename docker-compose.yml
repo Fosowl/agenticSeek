@@ -64,7 +64,7 @@ services:
     environment:
       - NODE_ENV=development
       - CHOKIDAR_USEPOLLING=true
-      - REACT_APP_BACKEND_URL=${REACT_APP_BACKEND_URL:-http://localhost:7777}
+      - REACT_APP_BACKEND_URL=${REACT_APP_BACKEND_URL:-http://localhost:${BACKEND_PORT:-7777}}
     networks:
       - agentic-seek-net
 
@@ -95,7 +95,7 @@ services:
       - REDIS_URL=${REDIS_BASE_URL:-redis://redis:6379/0}
       - WORK_DIR=/opt/workspace
       - AGENT_RUNTIME_DIR=/opt/agent-runtime
-      - BACKEND_PORT=${BACKEND_PORT}
+      - BACKEND_PORT=${BACKEND_PORT:-7777}
       # Bind 0.0.0.0 *inside* the container so the loopback-only published port
       # (see the "ports" mapping above) can reach it. The host only exposes the
       # port on 127.0.0.1, so it is not reachable from the network by default.
