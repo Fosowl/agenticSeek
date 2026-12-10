@@ -50,7 +50,7 @@ class webSearch(Tools):
 
     def check_all_links(self, links):
         """Check all links, one by one."""
-        # TODO Make it asyncromous or smth
+        # TODO Make it asynchronous or smth
         statuses = []
         for i, link in enumerate(links):
             status = self.link_valid(link)
