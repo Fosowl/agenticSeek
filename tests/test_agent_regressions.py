@@ -41,6 +41,15 @@ def make_bare_agent(agent_class):
     return agent
 
 
+class TestRawAnswerBlocks(unittest.TestCase):
+    def test_only_expands_standalone_markers(self):
+        agent = MagicMock()
+        agent.last_answer = "A block: text\nblock:0\nblock:-1"
+        agent.blocks_result = ["OK"]
+        self.assertEqual(Agent.raw_answer_blocks(agent, agent.last_answer),
+                         "A block: text\nOKblock:-1\n")
+
+
 class TestFileAgentLoop(unittest.TestCase):
 
     def _run_tool_calls(self, agent, answers_with_tools):
