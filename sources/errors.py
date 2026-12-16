@@ -76,6 +76,7 @@ PROVIDER_LABELS = {
     "dsk_deepseek": "DeepSeek (dsk)",
     "openrouter": "OpenRouter",
     "trustedrouter": "TrustedRouter",
+    "fluence": "Fluence",
     "anthropic": "Anthropic",
     "minimax": "MiniMax",
     "litellm": "LiteLLM",
@@ -84,6 +85,7 @@ PROVIDER_LABELS = {
 # Where users create API keys; only providers with a stable, well-known page.
 KEY_PAGES = {
     "openrouter": "https://openrouter.ai/settings/keys",
+    "fluence": "https://inference.fluence.cloud/",
     "openai": "https://platform.openai.com/api-keys",
     "anthropic": "https://console.anthropic.com/settings/keys",
     "google": "https://aistudio.google.com/apikey",
