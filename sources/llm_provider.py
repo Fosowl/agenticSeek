@@ -239,9 +239,10 @@ class Provider:
             messages=messages,
             system=system_message
         )
-        if response is None:
+        blocks = response.content if response is not None else []
+        thought = "".join(block.text for block in blocks if block.type == "text")
+        if not thought:
             raise provider_error("empty_response", self.error_context())
-        thought = response.content[0].text
         if verbose:
             print(thought)
         return thought
