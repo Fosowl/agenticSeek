@@ -1,5 +1,6 @@
 """Explicitly selected cloud search for the browser agent."""
 import os
+from urllib.parse import urlsplit
 
 import requests
 
@@ -29,7 +30,7 @@ class ContextSearch(Tools):
         pretty_print("Context.dev is a cloud search provider: search queries, including details from your request, leave this device. API usage may incur charges.", color="warning")
 
     def execute(self, blocks: list[str], safety: bool = False) -> str:
-        if not blocks:
+        if not blocks or not isinstance(blocks[0], str):
             return "Error: No search query provided."
         query = blocks[0].strip()
         if not query:
@@ -53,8 +54,10 @@ class ContextSearch(Tools):
                 for item in data["results"][:10]:
                     if not isinstance(item, dict):
                         raise ValueError("Unexpected search result")
-                    url = _text(item.get("url"))
-                    if not url.startswith(("https://", "http://")):
+                    value = item.get("url")
+                    url = value.strip() if isinstance(value, str) else ""
+                    parsed = urlsplit(url)
+                    if parsed.scheme not in ("https", "http") or not parsed.netloc or any(c.isspace() for c in url):
                         raise ValueError("Search result has no web URL")
                     title = _text(item.get("title")) or "No Title"
                     highlights = item.get("highlights")
