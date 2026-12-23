@@ -149,3 +149,10 @@ def test_native_browser_request_timeout_is_static(native):
         tool.execute(["public example"])
     assert native["received"]
     assert failure.value.__cause__ is None and failure.value.__context__ is None
+
+
+def test_native_browser_parser_keeps_multiline_highlights_in_one_result(native):
+    native["answer"] = {"results": [{"title": "Public\npage", "url": "https://example.org/page", "highlights": ["First\n\nsection", "Second\nsection"], "description": "Fallback"}]}
+    agent = native["agent"]()
+    output = agent.tools["web_search"].execute(["public example"])
+    assert agent.jsonify_search_results(output) == [{"title": "Public page", "snippet": "First section Second section", "link": "https://example.org/page"}]
