@@ -270,6 +270,19 @@ Next step: [Start services and run AgenticSeek](#Start-services-and-Run)
 
 ---
 
+### Optional Context.dev web search
+
+SearXNG remains the default self-hosted search engine. To select Context.dev instead, set
+`WEB_SEARCH_PROVIDER=context` and `CONTEXT_DEV_API_KEY` in `.env`, then restart the backend.
+This setting is independent of the LLM provider. The Docker backend forwards both variables.
+
+**Cloud service:** this opt-in sends generated search queries to Context.dev, including details
+from your request; the service can also see the caller's IP address. API usage may incur charges.
+The tool requests query-relevant Highlights and returns titles, snippets and links; page navigation
+stays with the existing browser. A missing key or provider error stops the search rather than
+switching providers. To return to self-hosted search, select `WEB_SEARCH_PROVIDER=searxng` and
+restart the backend. No Context.dev key is needed for the default SearXNG path.
+
 ## Start services and Run
 
 By default AgenticSeek is run fully in docker.
