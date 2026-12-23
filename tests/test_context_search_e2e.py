@@ -50,6 +50,7 @@ def native(tmp_path, monkeypatch):
 
     def routed(session, request, **kwargs):
         assert kwargs.get("timeout") == state.get("expected_timeout", 15)
+        assert kwargs.get("allow_redirects") is False
         state["origins"].append(request.url)
         assert request.url == "https://api.context.dev/v1/search"
         request.url = f"http://127.0.0.1:{server.server_port}/search"
@@ -84,7 +85,7 @@ def test_native_browser_search_falls_back_to_description(native, highlights):
     assert "Fallback" in native["agent"]().tools["web_search"].execute(["public example"])
 
 
-@pytest.mark.parametrize("status", [401, 403, 402, 429, 500])
+@pytest.mark.parametrize("status", [302, 401, 403, 402, 429, 500])
 def test_native_browser_http_failures_are_static(native, status):
     native.update(status=status, answer={"error": KEY})
     with pytest.raises(AgenticSeekError) as failure:
