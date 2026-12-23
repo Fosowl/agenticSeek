@@ -28,7 +28,7 @@ class BrowserAgent(Agent):
         The Browser agent is an agent that navigate the web autonomously in search of answer
         """
         super().__init__(name, prompt_path, provider, verbose, browser)
-        search_provider = os.getenv("WEB_SEARCH_PROVIDER", "searxng").strip().lower()
+        search_provider = os.getenv("WEB_SEARCH_PROVIDER", "searxng").strip().lower() or "searxng"
         if search_provider == "context":
             search_tool = ContextSearch()
         elif search_provider == "searxng":

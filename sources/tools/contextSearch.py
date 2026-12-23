@@ -24,10 +24,10 @@ class ContextSearch(Tools):
         if not isinstance(key, str) or not key.strip() or "${" in key or "<MISSING:" in key:
             raise AgenticSeekError(
                 "Web search not configured", "Context.dev requires CONTEXT_DEV_API_KEY.",
-                fixes=["Set CONTEXT_DEV_API_KEY and restart the backend, or select WEB_SEARCH_PROVIDER=searxng."])
+                fixes=["Set CONTEXT_DEV_API_KEY before starting the backend, or select WEB_SEARCH_PROVIDER=searxng. Relaunch the process or recreate the Docker backend after changing its environment."])
         self.api_key = key.strip()
         self.request_timeout = 15
-        pretty_print("Context.dev is a cloud search provider: search queries, including details from your request, leave this device. API usage may incur charges.", color="warning")
+        pretty_print("Context.dev is a cloud search provider: search queries, including request details and earlier task results, leave this device. API usage may incur charges.", color="warning")
 
     def execute(self, blocks: list[str], safety: bool = False) -> str:
         if not blocks or not isinstance(blocks[0], str):
