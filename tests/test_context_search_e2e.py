@@ -25,15 +25,20 @@ def native(tmp_path, monkeypatch):
     monkeypatch.setenv("SEARXNG_BASE_URL", "http://127.0.0.1:1")
     prompt = tmp_path / "prompt.txt"
     prompt.write_text("Synthetic public browser instructions.")
-    state = {"answer": ANSWER, "status": 200, "received": [], "origins": []}
+    state = {"answer": ANSWER, "status": 200, "received": [], "origins": [], "finish": threading.Event()}
 
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
             state["received"].append((self.headers.get("Authorization"), json.loads(self.rfile.read(int(self.headers["Content-Length"])))))
+            if state.get("stall"):
+                state["finish"].wait(0.2)
             self.send_response(state["status"])
             self.end_headers()
             data = state["answer"]
-            self.wfile.write(data if isinstance(data, bytes) else json.dumps(data).encode())
+            try:
+                self.wfile.write(data if isinstance(data, bytes) else json.dumps(data).encode())
+            except BrokenPipeError:
+                pass
 
         def log_message(self, format, *args):
             pass
@@ -44,6 +49,7 @@ def native(tmp_path, monkeypatch):
     send = requests.Session.send
 
     def routed(session, request, **kwargs):
+        assert kwargs.get("timeout") == state.get("expected_timeout", 15)
         state["origins"].append(request.url)
         assert request.url == "https://api.context.dev/v1/search"
         request.url = f"http://127.0.0.1:{server.server_port}/search"
@@ -55,6 +61,7 @@ def native(tmp_path, monkeypatch):
     try:
         yield state
     finally:
+        state["finish"].set()
         server.shutdown()
         server.server_close()
         thread.join(2)
@@ -132,3 +139,13 @@ def test_native_browser_unknown_selection_does_not_silently_fall_back(native, mo
     monkeypatch.setenv("WEB_SEARCH_PROVIDER", "unknown")
     with pytest.raises(AgenticSeekError):
         native["agent"]()
+
+
+def test_native_browser_request_timeout_is_static(native):
+    tool = native["agent"]().tools["web_search"]
+    tool.request_timeout = 0.05
+    native.update(stall=True, expected_timeout=0.05)
+    with pytest.raises(AgenticSeekError) as failure:
+        tool.execute(["public example"])
+    assert native["received"]
+    assert failure.value.__cause__ is None and failure.value.__context__ is None
