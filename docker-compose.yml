@@ -92,6 +92,8 @@ services:
     command: python3 api.py
     environment:
       - SEARXNG_BASE_URL=${SEARXNG_BASE_URL:-http://searxng:8080}
+      - WEB_SEARCH_PROVIDER=${WEB_SEARCH_PROVIDER:-searxng}
+      - CONTEXT_DEV_API_KEY=${CONTEXT_DEV_API_KEY:-}
       - REDIS_URL=${REDIS_BASE_URL:-redis://redis:6379/0}
       - WORK_DIR=/opt/workspace
       - AGENT_RUNTIME_DIR=/opt/agent-runtime

@@ -270,6 +270,39 @@ Next step: [Start services and run AgenticSeek](#Start-services-and-Run)
 
 ---
 
+### Optional Context.dev web search
+
+SearXNG remains the default self-hosted search engine, including when
+`WEB_SEARCH_PROVIDER` is empty or whitespace. To select Context.dev instead, set
+`WEB_SEARCH_PROVIDER=context` and a nonblank `CONTEXT_DEV_API_KEY` in `.env` before starting
+the backend. This setting is independent of the LLM provider. A missing or recognized
+placeholder key prevents API and CLI startup, including access to other agents; validate
+this configuration before replacing a working backend. The first search, not the health
+endpoint, establishes API acceptance and reachability.
+
+**Cloud service:** this deployment-wide opt-in applies to direct and delegated browser
+searches. Generated queries may include details from the user's request and earlier task
+results, including local file work, and leave the device for Context.dev. The service can
+also see the caller's IP address, and API usage may incur charges. Queries already sent
+cannot be recalled by switching providers. The tool requests query-relevant Highlights
+and returns titles, snippets and links; page navigation stays with the existing browser.
+Provider errors stop the search rather than switching providers.
+
+For a host-run backend or CLI, relaunch the process after changing these settings. For
+Docker Compose activation, key rotation or rollback, **recreate** the backend with the
+updated environment; restarting an existing container does not apply edited `.env` values:
+
+```sh
+docker compose --profile full up -d --force-recreate backend
+docker compose --profile full exec backend python3 -c 'import os; print("provider:", os.getenv("WEB_SEARCH_PROVIDER", "").strip().lower() or "searxng"); print("Context key present:", bool(os.getenv("CONTEXT_DEV_API_KEY", "").strip()))'
+```
+
+The check prints the effective provider and key presence, never the key value; presence
+alone does not verify the credential. To return to self-hosted search, set
+`WEB_SEARCH_PROVIDER=searxng`, recreate the backend (or relaunch the host process), verify
+the effective provider and perform a search before accepting more work. No Context.dev
+key is needed for the default SearXNG path.
+
 ## Start services and Run
 
 By default AgenticSeek is run fully in docker.

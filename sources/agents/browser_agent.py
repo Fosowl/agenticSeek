@@ -1,4 +1,5 @@
 import re
+import os
 import time
 from datetime import date
 from typing import List, Tuple, Type, Dict
@@ -8,6 +9,8 @@ import asyncio
 from sources.utility import pretty_print, animate_thinking
 from sources.agents.agent import Agent
 from sources.tools.searxSearch import searxSearch
+from sources.tools.contextSearch import ContextSearch
+from sources.errors import AgenticSeekError
 from sources.browser import Browser
 from sources.logger import Logger
 from sources.memory import Memory
@@ -25,9 +28,14 @@ class BrowserAgent(Agent):
         The Browser agent is an agent that navigate the web autonomously in search of answer
         """
         super().__init__(name, prompt_path, provider, verbose, browser)
-        self.tools = {
-            "web_search": searxSearch(),
-        }
+        search_provider = os.getenv("WEB_SEARCH_PROVIDER", "searxng").strip().lower() or "searxng"
+        if search_provider == "context":
+            search_tool = ContextSearch()
+        elif search_provider == "searxng":
+            search_tool = searxSearch()
+        else:
+            raise AgenticSeekError("Unknown search provider", "WEB_SEARCH_PROVIDER must be searxng or context.")
+        self.tools = {"web_search": search_tool}
         self.role = "web"
         self.type = "browser_agent"
         self.browser = browser
