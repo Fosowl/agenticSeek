@@ -14,6 +14,10 @@ from sources.errors import AgenticSeekError, ProviderContext, diagnose_provider_
 from sources.logger import Logger, install_excepthook
 from sources.utility import pretty_print, animate_thinking
 
+# Output limit per Anthropic reply, thinking included. The SDK refuses larger
+# values (above about 21,000) without streaming, because the request could time out.
+ANTHROPIC_MAX_TOKENS = 16000
+
 class Provider:
     def __init__(self, provider_name, model, server_address="127.0.0.1:5000", is_local=False):
         install_excepthook()  # the provider is built first at startup: show later setup errors as panels
@@ -235,14 +239,20 @@ class Provider:
 
         response = client.messages.create(
             model=self.model,
-            max_tokens=1024,
+            max_tokens=ANTHROPIC_MAX_TOKENS,
             messages=messages,
             system=system_message
         )
         blocks = response.content if response is not None else []
         thought = "".join(block.text for block in blocks if block.type == "text")
+        cut_off = response is not None and response.stop_reason == "max_tokens"
         if not thought:
-            raise provider_error("empty_response", self.error_context())
+            detail = f"it reached the output limit of {ANTHROPIC_MAX_TOKENS} tokens before writing any text" if cut_off else ""
+            raise provider_error("empty_response", self.error_context(), detail)
+        if cut_off:
+            warning = f"The reply was cut off at the output limit of {ANTHROPIC_MAX_TOKENS} tokens."
+            self.logger.warning(warning)
+            pretty_print(warning, color="warning")
         if verbose:
             print(thought)
         return thought
