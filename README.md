@@ -465,6 +465,17 @@ COLI_MODEL=/path/to/glm52_i4 coli serve --host 127.0.0.1 --port 8000 --model-id 
 
 `provider_model` is the `--model-id` you chose; the address rule is the same as for Strata (`127.0.0.1:8000/v1` for the openai provider). If you start it with `COLI_API_KEY`, set the same key as `OPENAI_API_KEY` in your `.env`.
 
+**Rapid-MLX**
+
+[Rapid-MLX](https://github.com/raullenchai/Rapid-MLX) runs MLX models on Apple Silicon Macs with an OpenAI-compatible API:
+
+```sh
+pip install rapid-mlx
+rapid-mlx serve qwen3.5-4b-4bit
+```
+
+It listens on port 8000. Take `provider_model` from `curl http://127.0.0.1:8000/v1/models` (here `mlx-community/Qwen3.5-4B-MLX-4bit`); the address rule is the same as for Strata (`127.0.0.1:8000/v1` for the openai provider, or `http://127.0.0.1:8000` with `lm-studio`). No key is needed: `lm-studio` sends none, and the openai provider accepts the placeholder `OPENAI_API_KEY` from `.env.example`.
+
 **Legacy: custom AgenticSeek LLM server (deprecated)**
 
 Earlier versions shipped a custom Flask-based wrapper in `llm_server/`, used with `provider_name = server`. It is deprecated: it handles one request at a time, does not stream, offers no authentication, and the standard servers above do everything it did. It remains in the repository only for existing setups and may be removed in a future release.
