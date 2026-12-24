@@ -164,8 +164,8 @@ class FakeBlockTool(Tools):
         self.failing_outputs = set(failing_outputs)
         self.executed = []
 
-    def load_exec_block(self, llm_text):
-        return ["first block", "second block"], None
+    def load_exec_block_groups(self, llm_text):
+        return ["first block", "second block"], {}
 
     def execute(self, blocks, safety=False):
         self.executed.extend(blocks)
@@ -213,6 +213,45 @@ class TestExecuteModulesFeedback(unittest.TestCase):
         self.assertIn("output of first block", pushed)
         self.assertIn("output of second block", pushed)
         self.assertEqual(len(agent.blocks_result), 2)
+
+    def execute_python(self, answer):
+        """Run execute_modules with a python tool that records the blocks it gets."""
+        agent = make_bare_agent(Agent)
+        tool = FakeBlockTool()
+        tool.tag = "python"
+        # use the real parser instead of the two fixed blocks
+        tool.load_exec_block_groups = lambda text: Tools.load_exec_block_groups(tool, text)
+        agent.tools = {"python": tool}
+        success, feedback = agent.execute_modules(answer)
+        pushed = [call.args[1] for call in agent.memory.push.call_args_list]
+        return agent, tool, success, feedback, pushed
+
+    def test_block_cut_off_before_its_closing_fence_fails(self):
+        """Regression: a reply that hit the output limit inside a block ran nothing,
+        but the step counted as successful."""
+        agent, tool, success, feedback, pushed = self.execute_python(
+            "Here is the script:\n```python\nprint('first')\nprint('sec")
+        self.assertFalse(success)
+        self.assertFalse(agent.get_success)
+        self.assertEqual(tool.executed, [])
+        self.assertIn("cut off", feedback)
+        self.assertEqual(pushed, [feedback])  # no empty message: some APIs reject those
+        self.assertEqual([result.success for result in agent.blocks_result], [False])
+
+    def test_complete_blocks_run_before_the_cut_off_one_fails(self):
+        agent, tool, success, feedback, pushed = self.execute_python(
+            "```python\nprint('first')\n```\nThen:\n```python\nprint('sec")
+        self.assertFalse(success)
+        self.assertEqual(tool.executed, ["\nprint('first')\n"])
+        self.assertIn("output of", pushed[0])
+        self.assertIn("cut off", pushed[-1])
+        self.assertEqual([result.success for result in agent.blocks_result], [True, False])
+
+    def test_closed_blocks_still_succeed(self):
+        agent, tool, success, feedback, pushed = self.execute_python("```python\nprint('first')\n```\nDone.")
+        self.assertTrue(success)
+        self.assertTrue(agent.get_success)
+        self.assertEqual(len(pushed), 1)
 
 
 if __name__ == "__main__":

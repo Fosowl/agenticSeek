@@ -276,7 +276,7 @@ class Agent():
             feedback = ""
             blocks, save_groups = tool.load_exec_block_groups(answer)
 
-            if blocks != None:
+            if blocks:
                 pretty_print(f"Executing {len(blocks)} {name} blocks...", color="status")
                 block_feedbacks = []
                 for block in blocks:
@@ -295,4 +295,14 @@ class Agent():
                 self.memory.push('user', feedback)
                 for save_path, file_blocks in save_groups.items():
                     tool.save_block(file_blocks, save_path)
+
+            cut_off_block = tool.load_cut_off_block(answer)
+            if cut_off_block is not None:
+                feedback = (f"[failure] The last {name} block was cut off before its closing ``` and did not run. "
+                            "Send the whole block again. If it is long, split the work into shorter blocks.")
+                self.blocks_result.append(executorResult(cut_off_block, feedback, False, name))
+                self.blocks_result[-1].show()
+                self.success = False
+                self.memory.push('user', feedback)
+                return False, feedback
         return True, feedback

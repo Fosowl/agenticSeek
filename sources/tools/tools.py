@@ -189,6 +189,26 @@ class Tools():
             save_groups[save_path] = code_blocks
         return code_blocks, save_groups
 
+    def load_cut_off_block(self, llm_text: str) -> str | None:
+        """
+        Find a block that was opened but never closed, e.g. because the reply hit the model's output limit.
+        The load_exec_block methods skip such a block, since its content is incomplete.
+        Args:
+            llm_text (str): The raw text containing code blocks from the LLM
+        Returns:
+            str | None: The incomplete block, or None when every block is closed
+        """
+        start_tag = f'```{self.tag}'
+        end_tag = '```'
+        start_pos = llm_text.find(start_tag)
+        while start_pos != -1:
+            content_pos = start_pos + len(start_tag)
+            end_pos = llm_text.find(end_tag, content_pos)
+            if end_pos == -1:
+                return llm_text[content_pos:]
+            start_pos = llm_text.find(start_tag, end_pos + len(end_tag))
+        return None
+
     def _parse_exec_blocks(self, llm_text: str):
         assert self.tag != "undefined", "Tag not defined"
         start_tag = f'```{self.tag}' 
