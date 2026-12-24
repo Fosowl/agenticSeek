@@ -210,8 +210,9 @@ class Agent():
         raw = ""
         lines = self.last_answer.split("\n")
         for line in lines:
-            if "block:" in line:
-                block_idx = int(line.split(":")[1])
+            marker = re.fullmatch(r"block:(\d+)", line.strip())
+            if marker:
+                block_idx = int(marker.group(1))
                 if block_idx < len(self.blocks_result):
                     raw += self.blocks_result[block_idx].__str__()
             else:
