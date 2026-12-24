@@ -79,7 +79,7 @@ Here are some tasks and areas where we need contributions:
 
 - Web Browsing: Improve the autonomous web browsing capabilities for the assistant.
 - Graphical interface, a web graphical interface. (please ask first)
-- Multi-Agent System: Enhance the planner agent for divide and conqueer for task (please ask first).
+- Multi-Agent System: Enhance the planner agent for divide and conquer for task (please ask first).
 - New Tools: Add support for additional programming languages or APIs.
 - MCP: Add MCP protocol compatibility (possibly as a special type tool).
 - Multi-language support: for Text to speech & speech to text
@@ -186,7 +186,7 @@ You simply need to enter the flight number, you will then various informations a
 
 To add a tool to an agent you simply need to:
 1. Import a tool.
-2. Add the tool class to the **tools** dictionnary.
+2. Add the tool class to the **tools** dictionary.
 3. Update the agent prompt.
 
 ```python
@@ -294,7 +294,7 @@ The agent selection is done in 4 steps:
     - If HIGH complexity: return the planner agent. 
     - If LOW complexity: Determine the best agent for the task using a vote system between 2 classification models.
 3. Process high complexity query.
-    - If task was high complexity, planner agent will create a json plan to divide and conqueer the task with multiple agent.
+    - If task was high complexity, planner agent will create a json plan to divide and conquer the task with multiple agent.
 4. Proceed with task(s)
 
 ## 2. Agents
