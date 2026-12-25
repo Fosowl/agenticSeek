@@ -66,6 +66,7 @@ CUSTOM_ADDITIONAL_LLM_PORT="11435"
 OPENAI_API_KEY='optional'
 DEEPSEEK_API_KEY='optional'
 OPENROUTER_API_KEY='optional'
+FLATKEY_API_KEY='optional'
 TOGETHER_API_KEY='optional'
 GOOGLE_API_KEY='optional'
 ANTHROPIC_API_KEY='optional'
@@ -255,6 +256,7 @@ provider_server_address = # Typically ignored or can be left blank when is_local
 | TogetherAI   | `togetherAI`    | No     | Use various open-source models via TogetherAI API.| [api.together.ai/settings/api-keys](https://api.together.ai/settings/api-keys) |
 | OpenRouter   | `openrouter`    | No     | Use OpenRouter Models| [https://openrouter.ai/](https://openrouter.ai/) |
 | TrustedRouter| `trustedrouter` | No     | Use TrustedRouter Models| [https://trustedrouter.com/](https://trustedrouter.com/) |
+| Flatkey      | `flatkey`       | No     | Use DeepSeek, Kimi, Qwen, GLM and other models with one key (e.g., deepseek-v4-1-flash-1214).| [console.flatkey.ai/keys](https://console.flatkey.ai/keys) |
 | MiniMax      | `minimax`       | No     | Use MiniMax models (e.g., MiniMax-M3, MiniMax-M2.7).| [platform.minimax.io](https://platform.minimax.io/user-center/basic-information) |
 
 *Note:*

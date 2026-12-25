@@ -76,6 +76,7 @@ PROVIDER_LABELS = {
     "dsk_deepseek": "DeepSeek (dsk)",
     "openrouter": "OpenRouter",
     "trustedrouter": "TrustedRouter",
+    "flatkey": "Flatkey",
     "anthropic": "Anthropic",
     "minimax": "MiniMax",
     "litellm": "LiteLLM",
@@ -90,6 +91,7 @@ KEY_PAGES = {
     "deepseek": "https://platform.deepseek.com/api_keys",
     "together": "https://api.together.ai/settings/api-keys",
     "huggingface": "https://huggingface.co/settings/tokens",
+    "flatkey": "https://console.flatkey.ai/keys",
 }
 
 # Every key issued by these providers starts with this prefix.
@@ -100,6 +102,7 @@ KEY_PREFIXES = {
     "deepseek": "sk-",
     "huggingface": "hf_",
     "google": "AIza",
+    "flatkey": "sk-",
 }
 
 LOCAL_PROVIDERS = {"ollama", "lm-studio", "server"}
