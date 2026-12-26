@@ -76,6 +76,7 @@ PROVIDER_LABELS = {
     "dsk_deepseek": "DeepSeek (dsk)",
     "openrouter": "OpenRouter",
     "trustedrouter": "TrustedRouter",
+    "martllm": "MartLLM",
     "anthropic": "Anthropic",
     "minimax": "MiniMax",
     "litellm": "LiteLLM",
@@ -84,6 +85,7 @@ PROVIDER_LABELS = {
 # Where users create API keys; only providers with a stable, well-known page.
 KEY_PAGES = {
     "openrouter": "https://openrouter.ai/settings/keys",
+    "martllm": "https://martllm.com/dashboard/keys",
     "openai": "https://platform.openai.com/api-keys",
     "anthropic": "https://console.anthropic.com/settings/keys",
     "google": "https://aistudio.google.com/apikey",
@@ -100,6 +102,7 @@ KEY_PREFIXES = {
     "deepseek": "sk-",
     "huggingface": "hf_",
     "google": "AIza",
+    "martllm": "ull_",
 }
 
 LOCAL_PROVIDERS = {"ollama", "lm-studio", "server"}
@@ -327,6 +330,8 @@ def _explain(kind: str, ctx: ProviderContext, detail: str,
             fixes = ["Check provider_server_address and the model the server was started with."]
         elif ctx.provider == "openrouter":
             fixes = ["Copy the exact model id (vendor/model-name) from https://openrouter.ai/models."]
+        elif ctx.provider == "martllm":
+            fixes = ["Copy the exact model id (vendor/model-name) from https://martllm.com/pricing or GET https://api.martllm.com/v1/models."]
         else:
             fixes = [f"Use a model id exactly as listed in the {label} documentation."]
         return ("Model not found", f"{label} has no model '{model}'{http}{said}", causes, fixes)

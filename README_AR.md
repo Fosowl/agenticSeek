@@ -256,6 +256,7 @@ provider_server_address = # عادةً ما يتم تجاهله أو يمكن ت
 | TogetherAI   | `togetherAI`    | لا     | استخدم نماذج مفتوحة المصدر متنوعة عبر واجهة TogetherAI API.| [api.together.ai/settings/api-keys](https://api.together.ai/settings/api-keys) |
 | OpenRouter   | `openrouter`    | لا     | استخدم نماذج OpenRouter| [https://openrouter.ai/](https://openrouter.ai/) |
 | TrustedRouter| `trustedrouter` | لا     | استخدم نماذج TrustedRouter| [https://trustedrouter.com/](https://trustedrouter.com/) |
+| MartLLM| `martllm` | لا | استخدم نماذج MartLLM| [https://martllm.com/](https://martllm.com/) |
 | MiniMax      | `minimax`       | لا     | استخدم نماذج MiniMax (مثل MiniMax-M3، MiniMax-M2.7).| [platform.minimax.io](https://platform.minimax.io/user-center/basic-information) |
 
 *ملاحظة:*
