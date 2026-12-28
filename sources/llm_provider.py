@@ -37,6 +37,7 @@ class Provider:
             "dsk_deepseek": self.dsk_deepseek,
             "openrouter": self.openrouter_fn,
             "trustedrouter": self.trustedrouter_fn,
+            "xindu": self.xindu_fn,
             "anthropic": self.anthropic_fn,
             "minimax": self.minimax_fn,
             "litellm": self.litellm_fn,
@@ -45,7 +46,7 @@ class Provider:
         self.logger = Logger("provider.log")
         self.api_key = None
         self.internal_url, self.in_docker = self.get_internal_url()
-        self.unsafe_providers = ["openai", "deepseek", "dsk_deepseek", "together", "google", "openrouter", "trustedrouter", "anthropic", "minimax"]
+        self.unsafe_providers = ["openai", "deepseek", "dsk_deepseek", "together", "google", "openrouter", "trustedrouter", "xindu", "anthropic", "minimax"]
         if self.provider_name not in self.available_providers:
             raise AgenticSeekError(
                 "Unknown provider",
@@ -62,7 +63,7 @@ class Provider:
 
     def get_api_key(self, provider):
         load_dotenv()
-        api_key = os.getenv(f"{provider.upper()}_API_KEY")
+        api_key = os.getenv(f"{provider.upper()}_API_KEY", "").strip()
         if not api_key:
             raise provider_error("missing_key", ProviderContext(provider, self.model))
         return api_key
@@ -190,6 +191,23 @@ class Provider:
         thought = completion.choices[0].message
         return thought.content
 
+    def _chat_completion(self, client: OpenAI, history: list, verbose: bool, **options) -> str:
+        """Keep unusable completions out of the conversation history."""
+        response = client.chat.completions.create(model=self.model, messages=history, **options)
+        choices = getattr(response, "choices", None)
+        if not choices and getattr(response, "error", None):
+            raise provider_error("bad_response", self.error_context(), "The API returned an error instead of a completion.")
+        text = choices[0].message.content if choices else None
+        return self._require_text(text, verbose)
+
+    def _require_text(self, text: str | None, verbose: bool) -> str:
+        """Preserve meaningful whitespace in code and other formatted answers."""
+        if not text or not text.strip():
+            raise provider_error("empty_response", self.error_context())
+        if verbose:
+            print(text)
+        return text
+
     def openai_fn(self, history, verbose=False):
         """
         Use openai to generate text.
@@ -206,16 +224,7 @@ class Provider:
         else:
             client = OpenAI(api_key=self.api_key)
 
-        response = client.chat.completions.create(
-            model=self.model,
-            messages=history,
-        )
-        if response is None:
-            raise provider_error("empty_response", self.error_context())
-        thought = response.choices[0].message.content
-        if verbose:
-            print(thought)
-        return thought
+        return self._chat_completion(client, history, verbose)
 
     def anthropic_fn(self, history, verbose=False):
         """
@@ -255,16 +264,7 @@ class Provider:
             raise provider_error("local_unsupported", self.error_context())
 
         client = OpenAI(api_key=self.api_key, base_url="https://generativelanguage.googleapis.com/v1beta/openai/")
-        response = client.chat.completions.create(
-            model=self.model,
-            messages=history,
-        )
-        if response is None:
-            raise provider_error("empty_response", self.error_context())
-        thought = response.choices[0].message.content
-        if verbose:
-            print(thought)
-        return thought
+        return self._chat_completion(client, history, verbose)
 
     def together_fn(self, history, verbose=False):
         """
@@ -292,15 +292,7 @@ class Provider:
         if self.is_local:
             raise provider_error("local_unsupported", self.error_context())
         client = OpenAI(api_key=self.api_key, base_url="https://api.deepseek.com")
-        response = client.chat.completions.create(
-            model=self.model,
-            messages=history,
-            stream=False
-        )
-        thought = response.choices[0].message.content
-        if verbose:
-            print(thought)
-        return thought
+        return self._chat_completion(client, history, verbose, stream=False)
 
     def lm_studio_fn(self, history, verbose=False):
         """
@@ -355,16 +347,7 @@ class Provider:
         if self.is_local:
             raise provider_error("local_unsupported", self.error_context())
         client = OpenAI(api_key=self.api_key, base_url="https://openrouter.ai/api/v1")
-        response = client.chat.completions.create(
-            model=self.model,
-            messages=history,
-        )
-        if response is None:
-            raise provider_error("empty_response", self.error_context())
-        thought = response.choices[0].message.content
-        if verbose:
-            print(thought)
-        return thought
+        return self._chat_completion(client, history, verbose)
 
     def trustedrouter_fn(self, history, verbose=False):
         """
@@ -379,16 +362,19 @@ class Provider:
         if self.is_local:
             raise provider_error("local_unsupported", self.error_context())
         client = OpenAI(api_key=self.api_key, base_url="https://api.trustedrouter.com/v1")
-        response = client.chat.completions.create(
-            model=self.model,
-            messages=history,
-        )
-        if response is None:
-            raise provider_error("empty_response", self.error_context())
-        thought = response.choices[0].message.content
-        if verbose:
-            print(thought)
-        return thought
+        return self._chat_completion(client, history, verbose)
+
+    def xindu_fn(self, history: list, verbose: bool = False) -> str:
+        """Use Responses for GPT-6.3 Astra and Chat Completions for other models."""
+        if self.is_local:
+            raise provider_error("local_unsupported", self.error_context())
+        client = OpenAI(api_key=self.api_key, base_url="https://xindu.xyz/v1")
+        if self.model != "gpt-6.3-astra":
+            return self._chat_completion(client, history, verbose)
+        response = client.responses.create(model=self.model, input=history, store=False)
+        if response.error:
+            raise provider_error("bad_response", self.error_context(), "The Responses API returned an error.")
+        return self._require_text(response.output_text, verbose)
 
     def minimax_fn(self, history, verbose=False):
         """
