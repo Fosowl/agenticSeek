@@ -81,6 +81,21 @@ class TestPlannerAgentParsing(unittest.TestCase):
 
         self.assertEqual(result, [])
 
+    def test_parse_invalid_plan_structure_returns_empty(self):
+        """Valid JSON with a malformed plan should trigger the planner's retry path."""
+        valid_task = {"agent": "Web", "id": "1", "task": "Search"}
+        for value in (
+            None,
+            {"plan": None},
+            {"plan": {"agent": "Web"}},
+            {"plan": [None]},
+            {"plan": [{"id": "1", "task": "Search"}]},
+            {"plan": [valid_task, {"agent": None, "id": "2", "task": "Summarize"}]},
+        ):
+            with self.subTest(value=value):
+                self.agent.tools["json"].load_exec_block.return_value = ([json.dumps(value)], None)
+                self.assertEqual(self.agent.parse_agent_tasks("dummy text"), [])
+
     def test_parse_invalid_agent_returns_empty(self):
         """Test that an unknown agent name returns empty list."""
         valid_json = '{"plan": [{"agent": "unknown_agent", "id": "1", "task": "Do something", "need": []}]}'
