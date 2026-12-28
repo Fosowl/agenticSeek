@@ -82,8 +82,14 @@ class PlannerAgent(Agent):
                 self.logger.warning(f"Failed to parse JSON block: {e}")
                 pretty_print(f"JSON parsing error: {e}", color="warning")
                 return []
+            if not isinstance(line_json, dict) or not isinstance(line_json.get('plan', []), list):
+                self.logger.warning("Expected a JSON object with a list of plan tasks.")
+                return []
             if 'plan' in line_json:
                 for task in line_json['plan']:
+                    if not isinstance(task, dict) or not isinstance(task.get('agent'), str):
+                        self.logger.warning("Expected a plan task with an agent name.")
+                        return []
                     if task['agent'].lower() not in [ag_name.lower() for ag_name in self.agents.keys()]:
                         self.logger.warning(f"Agent {task['agent']} does not exist.")
                         pretty_print(f"Agent {task['agent']} does not exist.", color="warning")
