@@ -129,6 +129,23 @@ class TestSearxSearchFailures(unittest.TestCase):
         self.assertIn("https://pizza.example", result)
         sleep.assert_called_once_with(7.0)
 
+    @patch('sources.tools.searxSearch.time.time', return_value=0)
+    @patch('sources.tools.searxSearch.requests.post')
+    def test_retry_after_dates_and_zero(self, post, _clock, _print, sleep):
+        for header, delay in [
+            ("Thu, 01 Jan 1970 00:00:12 GMT", 12),
+            ("Thu, 01 Jan 1970 00:01:00 GMT", 30),
+            ("Wed, 31 Dec 1969 23:59:59 GMT", 0),
+            ("0", 0),
+            ("not a date", 2),
+        ]:
+            with self.subTest(header=header):
+                sleep.reset_mock()
+                post.side_effect = [http_response(429, headers={"Retry-After": header}),
+                                    http_response(200, html_page("https://pizza.example"))]
+                self.assertIn("https://pizza.example", self.tool.execute(["pizza"]))
+                sleep.assert_called_once_with(delay)
+
     @patch('sources.tools.searxSearch.requests.get')
     @patch('sources.tools.searxSearch.requests.post')
     def test_blocked_engines_retry_then_raise(self, post, get, _print, sleep):

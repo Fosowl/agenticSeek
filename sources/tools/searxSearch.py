@@ -1,4 +1,5 @@
 import time
+from email.utils import parsedate_to_datetime
 
 import requests
 import urllib3
@@ -185,7 +186,7 @@ class searxSearch(Tools):
                         raise self._no_results_error(query)
                     problem = ("engines_failed", engine_issues)
             if attempt < self.max_attempts:
-                delay = retry_after or self.retry_delay * 2 ** (attempt - 1)
+                delay = retry_after if retry_after is not None else self.retry_delay * 2 ** (attempt - 1)
                 pretty_print(f"SearxNG: {self._describe(problem)}. Retrying in {delay:g}s "
                              f"(attempt {attempt + 1}/{self.max_attempts})...", color="warning")
                 time.sleep(delay)
@@ -202,7 +203,16 @@ class searxSearch(Tools):
     @staticmethod
     def _retry_after(response) -> Optional[float]:
         value = response.headers.get("Retry-After", "")
-        return min(float(value), MAX_RETRY_AFTER) if value.strip().isdigit() else None
+        value = value.strip()
+        if value.isascii() and value.isdigit():
+            return min(float(value), MAX_RETRY_AFTER)
+        try:
+            retry_at = parsedate_to_datetime(value)
+            if retry_at.tzinfo is None:
+                return None
+            return min(max(0, retry_at.timestamp() - time.time()), MAX_RETRY_AFTER)
+        except (ValueError, OverflowError, OSError):
+            return None
 
     @staticmethod
     def _engines_blocked(engine_issues: List[Tuple[str, str]]) -> bool:
