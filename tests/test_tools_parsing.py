@@ -226,5 +226,40 @@ param3 = value3"""
         self.assertEqual(self.tool.get_parameter_value(block, "param3"), "value3")
         self.assertIsNone(self.tool.get_parameter_value(block, "nonexistent"))
 
+    def test_load_exec_block_ignores_prefix_colliding_language_tags(self):
+        """A shorter tag like 'java' or 'c' must not match ```javascript or ```css."""
+        self.tool.tag = "java"
+        llm_text = """```javascript
+console.log("not java");
+```"""
+        blocks, save_path = self.tool.load_exec_block(llm_text)
+        self.assertIsNone(blocks)
+        self.assertIsNone(save_path)
+        self.assertFalse(self.tool.found_executable_blocks())
+
+        self.tool.tag = "c"
+        llm_text = """```css
+body { color: red; }
+```
+```cpp
+int main() { return 0; }
+```"""
+        blocks, save_path = self.tool.load_exec_block(llm_text)
+        self.assertIsNone(blocks)
+        self.assertIsNone(save_path)
+
+    def test_load_exec_block_skips_prefix_collision_and_parses_exact_tag_after(self):
+        """Skip prefix-colliding fences and still parse matching fences and save_path headers."""
+        self.tool.tag = "java"
+        llm_text = """```javascript
+console.log("ignore");
+```
+```java:Hello.java
+class Hello {}
+```"""
+        blocks, save_path = self.tool.load_exec_block(llm_text)
+        self.assertEqual(blocks, ['class Hello {}\n'])
+        self.assertEqual(save_path, 'Hello.java')
+
 if __name__ == '__main__':
     unittest.main()
