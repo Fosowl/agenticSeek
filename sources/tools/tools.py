@@ -197,6 +197,7 @@ class Tools():
         start_index = 0
         save_path = None
         save_groups = {}
+        matched_open_tag = False
 
         if start_tag not in llm_text:
             return None, None, save_groups
@@ -206,13 +207,23 @@ class Tools():
             if start_pos == -1:
                 break
 
+            tag_end = start_pos + len(start_tag)
+            line_end = llm_text.find('\n', tag_end)
+            header_tail = llm_text[tag_end:] if line_end == -1 else llm_text[tag_end:line_end]
+            if header_tail and not header_tail.startswith(':') and header_tail.strip(' \t\r') != '':
+                if line_end == -1:
+                    break
+                start_index = line_end + 1
+                continue
+
+            matched_open_tag = True
             line_start = llm_text.rfind('\n', 0, start_pos)+1
             leading_whitespace = llm_text[line_start:start_pos]
 
-            end_pos = llm_text.find(end_tag, start_pos + len(start_tag))
+            end_pos = llm_text.find(end_tag, tag_end)
             if end_pos == -1:
                 break
-            content = llm_text[start_pos + len(start_tag):end_pos]
+            content = llm_text[tag_end:end_pos]
             lines = content.split('\n')
             if leading_whitespace:
                 processed_lines = []
@@ -231,6 +242,8 @@ class Tools():
             if save_path is not None:
                 save_groups.setdefault(save_path, []).append(content)
             start_index = end_pos + len(end_tag)
+        if not matched_open_tag:
+            return None, None, save_groups
         self.logger.info(f"Found {len(code_blocks)} blocks to execute")
         return code_blocks, save_path, save_groups
     
