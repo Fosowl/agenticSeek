@@ -395,28 +395,20 @@ class BrowserAgent(Agent):
                 continue
 
             links = self.parse_answer(answer)
-            link = self.select_link(links)
-            if link == self.current_page:
-                pretty_print(f"Already visited {link}. Search callback.", color="status")
-                prompt = self.make_newsearch_prompt(user_prompt, unvisited)
-                self.search_history.append(link)
-                continue
-
             if Action.REQUEST_EXIT.value in answer:
                 self.status_message = "Exiting web browser..."
                 pretty_print(f"Agent requested exit.", color="status")
                 complete = True
                 break
 
-            if (link == None and len(extracted_form) < 3) or Action.GO_BACK.value in answer or link in self.search_history:
+            link = self.select_link(links)
+            if link is None or Action.GO_BACK.value in answer:
                 pretty_print(f"Going back to results. Still {len(unvisited)}", color="status")
                 self.status_message = "Going back to search results..."
                 request_prompt = user_prompt
                 if link is None:
                     request_prompt += f"\nYou previously choosen:\n{self.last_answer} but the website is unavailable. Consider other options."
                 prompt = self.make_newsearch_prompt(request_prompt, unvisited)
-                self.search_history.append(link)
-                self.current_page = link
                 continue
 
             animate_thinking(f"Navigating to {link}", color="status")
