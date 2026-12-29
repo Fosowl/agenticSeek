@@ -26,7 +26,8 @@ class Interaction:
                  tts_enabled: bool = True,
                  stt_enabled: bool = True,
                  recover_last_session: bool = False,
-                 langs: List[str] = ["en", "zh"]
+                 langs: List[str] = ["en", "zh"],
+                 stt_backend: str = "vosk",
                 ):
         self.is_active = True
         self.current_agent = None
@@ -36,6 +37,7 @@ class Interaction:
         self.agents = agents
         self.tts_enabled = tts_enabled
         self.stt_enabled = stt_enabled
+        self.stt_backend = stt_backend
         self.recover_last_session = recover_last_session
         self.router = AgentRouter(self.agents, supported_language=langs)
         self.ai_name = self.find_ai_name()
@@ -155,7 +157,7 @@ class Interaction:
         if self.stt is not None:
             return
         animate_thinking("Initializing speech recognition...", color="status")
-        self.stt = Speech2Text(lang="en-us")
+        self.stt = Speech2Text(lang="en-us", backend=self.stt_backend)
         self.stt.start_listening()
 
     def emit_status(self):

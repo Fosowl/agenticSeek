@@ -83,6 +83,7 @@ class Speech2Text:
         enable_words: bool = False,
         enable_partial_words: bool = False,
         log_level: int = -1,
+        backend: str = "vosk",
     ):
         """
         Initialize the Speech2Text recognizer.
@@ -98,8 +99,14 @@ class Speech2Text:
             enable_words: Enable word-level timestamps in results.
             enable_partial_words: Enable word-level timestamps for partial results.
             log_level: Vosk log level (0=normal, -1=silent).
+            backend: "vosk" or "funasr" for a SenseVoice pass on completed speech.
         """
+        backend = backend.strip().lower()
+        if backend not in ("vosk", "funasr"):
+            raise ValueError("stt_backend must be vosk or funasr")
         if not IMPORT_FOUND:
+            if backend == "funasr":
+                raise RuntimeError("For voice input install vosk and sounddevice first.")
             return
 
         SetLogLevel(log_level)
@@ -114,6 +121,12 @@ class Speech2Text:
             self.sample_rate = int(device_info["default_samplerate"])
         else:
             self.sample_rate = sample_rate
+
+        self._second_pass = None
+        if backend == "funasr":
+            from sources.sensevoice import SenseVoice
+
+            self._second_pass = SenseVoice(self.sample_rate)
 
         self.model = Model(model_path) if model_path else Model(lang=lang)
 
@@ -141,7 +154,8 @@ class Speech2Text:
         """Internal callback for the sounddevice audio stream."""
         if status:
             print(f"Audio status: {status}", file=sys.stderr)
-        self._audio_queue.put(bytes(indata))
+        if not self._muted:
+            self._audio_queue.put(bytes(indata))
 
     def start_listening(self) -> None:
         """Start capturing audio from the microphone."""
@@ -165,6 +179,8 @@ class Speech2Text:
             self._stream.stop()
             self._stream.close()
             self._stream = None
+        if self._second_pass:
+            self.reset()
 
     def is_listening(self) -> bool:
         """Return True if the audio stream is currently active."""
@@ -184,7 +200,7 @@ class Speech2Text:
                     self._audio_queue.get_nowait()
                 except queue.Empty:
                     break
-            self.recognizer.Reset()
+            self.reset()
 
     def unmute(self) -> None:
         """Resume processing of incoming audio."""
@@ -210,9 +226,18 @@ class Speech2Text:
             Dict with recognition result if a complete utterance is detected,
             None otherwise.
         """
+        if self._second_pass:
+            self._second_pass.feed(audio_data)
         if self.recognizer.AcceptWaveform(audio_data):
-            return json.loads(self.recognizer.Result())
+            return self._finish(self.recognizer.Result())
         return None
+
+    def _finish(self, result: str) -> Dict[str, Any]:
+        if self._second_pass:
+            # Vosk supplies the boundary only. Its English text can be empty or
+            # misleading for another language, so never use it as a command.
+            return self._second_pass.finish()
+        return json.loads(result)
 
     def get_partial(self) -> Dict[str, Any]:
         """Return the current interim recognition result."""
@@ -220,7 +245,7 @@ class Speech2Text:
 
     def get_final(self) -> Dict[str, Any]:
         """Return the final recognition result, flushing the recognizer."""
-        return json.loads(self.recognizer.FinalResult())
+        return self._finish(self.recognizer.FinalResult())
 
     def get_result(self, last_spoken: str = "", timeout: Optional[float] = None) -> Optional[Dict[str, Any]]:
         """
@@ -258,6 +283,8 @@ class Speech2Text:
     def reset(self) -> None:
         """Reset the recognizer state, clearing any partial result."""
         self.recognizer.Reset()
+        if self._second_pass:
+            self._second_pass.reset()
 
     def set_grammar(self, phrases: List[str]) -> None:
         """Dynamically update the recognition grammar."""

@@ -59,6 +59,7 @@ async def main():
     interaction = Interaction(agents,
                               tts_enabled=config.getboolean('MAIN', 'speak'),
                               stt_enabled=config.getboolean('MAIN', 'listen'),
+                              stt_backend=config.get('MAIN', 'stt_backend', fallback='vosk'),
                               recover_last_session=config.getboolean('MAIN', 'recover_last_session'),
                               langs=languages
                             )

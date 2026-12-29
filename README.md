@@ -165,6 +165,7 @@ recover_last_session = True # whenever to recover the previous session
 save_session = True # whenever to remember the current session
 speak = False # text to speech
 listen = False # Speech to text, only for CLI, experimental
+stt_backend = vosk
 jarvis_personality = False # Whenever to use a more "Jarvis" like personality (experimental)
 languages = en zh # The list of languages, Text to speech will default to the first language on the list
 [BROWSER]
@@ -475,15 +476,29 @@ Next step: [Start services and run AgenticSeek](#Start-services-and-Run)
 
 ## Speech to Text
 
-Warning: speech to text only work in CLI mode at the moment.
+Voice input is available in the CLI and off by default. Set `listen = True` in the `[MAIN]` section of `config.ini` to use English Vosk. Older configurations keep this default.
 
-Please note that currently speech to text only work in english.
+### Optional local transcription with FunASR
 
-The speech-to-text functionality is disabled by default. To enable it, set the listen option to True in the config.ini file:
+For Mandarin, Cantonese, English, Japanese or Korean dictation, you can use [SenseVoiceSmall](https://huggingface.co/FunAudioLLM/SenseVoiceSmall) for completed utterances. Keep using English for confirmation and exit phrases. Update these two entries in `config.ini`.
 
-```
+```ini
+[MAIN]
 listen = True
+stt_backend = funasr
 ```
+
+Launch the CLI from the project root with the voice dependencies.
+
+```sh
+uv run --with vosk --with sounddevice --with funasr --with torchaudio cli.py
+```
+
+Linux may also need PortAudio (`libportaudio2` on Ubuntu). The first run downloads the English Vosk model and about 940 MB for SenseVoiceSmall from ModelScope. See the [model license](https://github.com/QwenAudio/SenseVoice/blob/main/MODEL_LICENSE.md). Transcription runs on the CPU. A standalone test with three clips peaked at 2.34 GiB of process memory, excluding the agent and browser.
+
+Vosk still provides speech boundaries and partial results. SenseVoice runs after each pause, adding some latency. It supplies final text only. Keep turns under 30 seconds. Failed, empty or oversized turns are skipped so that an English first pass cannot accidentally issue a command. Set `stt_backend = vosk` to switch back.
+
+### Voice commands
 
 When enabled, the speech-to-text feature listens for a trigger keyword, which is the agent's name, before it begins processing your input. You can customize the agent's name by updating the `agent_name` value in the *config.ini* file:
 
@@ -516,6 +531,7 @@ recover_last_session = False
 save_session = False
 speak = False
 listen = False
+stt_backend = vosk
 
 jarvis_personality = False
 languages = en zh # List of languages for TTS and potentially routing.
@@ -541,6 +557,7 @@ stealth_mode = False
     *   `save_session`: `True` to save the current session's state for potential recovery, `False` otherwise.
     *   `speak`: `True` to enable text-to-speech voice output, `False` to disable.
     *   `listen`: `True` to enable speech-to-text voice input (CLI mode only), `False` to disable.
+    *   `stt_backend`: `vosk` (default) or [`funasr`](#optional-local-transcription-with-funasr) for a second pass on completed speech.
     *   `work_dir`: **Crucial:** The directory where AgenticSeek will read/write files. **Ensure this path is valid and accessible on your system.**
     *   `jarvis_personality`: `True` to use a more "Jarvis-like" system prompt (experimental), `False` for the standard prompt.
     *   `languages`: A comma-separated list of languages (e.g., `en, zh, fr`). Used for TTS voice selection (defaults to the first) and can assist the LLM router. Avoid too many or very similar languages for router efficiency.
