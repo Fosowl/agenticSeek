@@ -114,12 +114,12 @@ class FileFinder(Tools):
         except PermissionError:
             return None
         file_path = None
-        excluded_files = [".pyc", ".o", ".so", ".a", ".lib", ".dll", ".dylib", ".so", ".git"]
+        excluded_suffixes = (".pyc", ".o", ".so", ".a", ".lib", ".dll", ".dylib", ".git")
         for root, dirs, files in os.walk(directory_path):
             for f in files:
                 if f is None:
                     continue
-                if any(excluded_file in f for excluded_file in excluded_files):
+                if f.endswith(excluded_suffixes):
                     continue
                 if filename.strip() in f.strip():
                     file_path = os.path.join(root, f)
