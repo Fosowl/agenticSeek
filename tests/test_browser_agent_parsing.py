@@ -1,7 +1,8 @@
+import asyncio
 import unittest
 import os
 import sys
-from unittest.mock import MagicMock, AsyncMock
+from unittest.mock import MagicMock, AsyncMock, patch
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))  # Add project root to Python path
 
@@ -141,6 +142,37 @@ class TestBrowserAgentParsing(unittest.TestCase):
         """Test with empty links list."""
         result = self.agent.select_link([])
         self.assertIsNone(result)
+
+    def test_exit_after_going_back_to_results(self):
+        """A linkless GO_BACK must not turn the next REQUEST_EXIT into a revisit."""
+        agent = self.agent
+        agent.stop = False
+        agent.last_answer = ""
+        agent.date = "today"
+        agent.memory = MagicMock()
+        agent.browser = MagicMock()
+        agent.get_page_text = MagicMock(return_value="Today's forecast is sunny.")
+        first = "https://example.org/weather"
+        agent.tools = {"web_search": MagicMock()}
+        agent.tools["web_search"].execute.return_value = (
+            f"Title: Forecast\nSnippet: Today\nLink: {first}\n\n"
+            "Title: Outlook\nSnippet: Tomorrow\nLink: https://example.org/outlook"
+        )
+        agent.llm_request = AsyncMock(side_effect=[("search: forecast", ""), ("Sunny.", "")])
+        agent.llm_decide = AsyncMock(side_effect=[
+            (f"I will navigate to {first}", ""),
+            ("Action: GO_BACK", ""),
+            ("Note: Sunny\nAction: REQUEST_EXIT", ""),
+            AssertionError("Asked for another navigation decision after REQUEST_EXIT"),
+        ])
+
+        with patch("sources.agents.browser_agent.animate_thinking"):
+            answer, _ = asyncio.run(agent.process("Weather?", None))
+
+        self.assertEqual(answer, "Sunny.")
+        agent.browser.go_to.assert_called_once_with(first)
+        self.assertEqual(agent.search_history, [first])
+        self.assertIn("sunny", agent.memory.push.call_args.args[1])
 
     def test_jsonify_search_results(self):
         """Test parsing search result text into structured data."""
