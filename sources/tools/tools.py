@@ -223,9 +223,11 @@ class Tools():
                         processed_lines.append(line)
                 content = '\n'.join(processed_lines)
 
-            if ':' in content.split('\n')[0]:
-                save_path = content.split('\n')[0].split(':')[1]
-                content = content[content.find('\n')+1:]
+            header, _, body = content.partition('\n')
+            if ':' in header:
+                # Only the first colon separates the tag from the destination.
+                save_path = header.partition(':')[2].removesuffix('\r')
+                content = body
             self.executable_blocks_found = True
             code_blocks.append(content)
             if save_path is not None:

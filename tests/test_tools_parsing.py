@@ -26,6 +26,18 @@ class TestToolsParsing(unittest.TestCase):
         self.tool = TestTool()
         self.tool.tag = "python"  # Set tag for testing
 
+    def test_save_groups_keep_drive_paths_and_exclude_header_line_endings(self):
+        text = (
+            "```python:C:/work/main.py\r\nprint(1)\r\n```\r\n"
+            "```python:C:/work/helper.py\r\nprint(2)\r\n```"
+        )
+        blocks, groups = self.tool.load_exec_block_groups(text)
+        self.assertEqual(groups, {
+            "C:/work/main.py": [blocks[0]],
+            "C:/work/helper.py": [blocks[1]],
+        })
+        self.assertEqual(blocks, ["print(1)\r\n", "print(2)\r\n"])
+
     def test_load_exec_block_single_block(self):
         """Test parsing a single code block from LLM text."""
         llm_text = """Here's some Python code:
