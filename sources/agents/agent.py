@@ -156,7 +156,7 @@ class Agent():
             return text
         return text[end_idx+8:]
     
-    def extract_reasoning_text(self, text: str) -> None:
+    def extract_reasoning_text(self, text: str) -> str | None:
         """
         Extract the reasoning block of a reasoning model like deepseek.
         """
@@ -164,9 +164,13 @@ class Agent():
         end_tag = "</think>"
         if text is None:
             return None
-        start_idx = text.find(start_tag)
-        end_idx = text.rfind(end_tag)+8
-        return text[start_idx:end_idx]
+        end_pos = text.rfind(end_tag)
+        if end_pos == -1:
+            return ""
+        start_idx = text.find(start_tag, 0, end_pos)
+        if start_idx == -1:
+            start_idx = 0
+        return text[start_idx:end_pos + len(end_tag)]
     
     async def llm_request(self) -> Tuple[str, str]:
         """

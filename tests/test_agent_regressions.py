@@ -215,5 +215,23 @@ class TestExecuteModulesFeedback(unittest.TestCase):
         self.assertEqual(len(agent.blocks_result), 2)
 
 
+class TestExtractReasoningText(unittest.TestCase):
+
+    def test_missing_or_partial_think_tags(self):
+        agent = make_bare_agent(Agent)
+        self.assertIsNone(agent.extract_reasoning_text(None))
+        self.assertEqual(agent.extract_reasoning_text("Hello"), "")
+        self.assertEqual(agent.extract_reasoning_text("42"), "")
+        self.assertEqual(agent.extract_reasoning_text("Use <think> tags for reasoning"), "")
+        self.assertEqual(
+            agent.extract_reasoning_text("Step 1\n</think>\nFinal answer"),
+            "Step 1\n</think>",
+        )
+        self.assertEqual(
+            agent.extract_reasoning_text("<think>deep thought</think>\nFinal answer"),
+            "<think>deep thought</think>",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
