@@ -24,6 +24,7 @@ for mod_name in [
 os.environ.setdefault('WORK_DIR', '/tmp')
 
 from sources.agents.agent import Agent
+from sources.agents.code_agent import CoderAgent
 from sources.agents.file_agent import FileAgent, MAX_STEPS, STEP_LIMIT_MESSAGE
 from sources.agents.mcp_agent import McpAgent
 from sources.schemas import QueryRequest
@@ -213,6 +214,74 @@ class TestExecuteModulesFeedback(unittest.TestCase):
         self.assertIn("output of first block", pushed)
         self.assertIn("output of second block", pushed)
         self.assertEqual(len(agent.blocks_result), 2)
+
+
+class TestRawAnswerBlocksRetry(unittest.TestCase):
+    """Regression (#610): remove_blocks must index into the current reply's results."""
+
+    def setUp(self):
+        self.work_dir = tempfile.mkdtemp()
+        env = patch.dict(os.environ, {"WORK_DIR": self.work_dir})
+        env.start()
+        self.addCleanup(env.stop)
+        self.addCleanup(shutil.rmtree, self.work_dir, True)
+
+    def test_coder_retry_reports_latest_attempt_to_planner(self):
+        class ScriptedProvider:
+            provider_name = "anthropic"
+            model = "x"
+            replies = [
+                'Try one.\n```python\nraise ValueError("FIRST-TRY")\n```\n',
+                'Try two.\n```python\nprint("RESULT-B")\n```\n',
+            ]
+
+            def get_model_name(self):
+                return self.model
+
+            def respond(self, history, verbose=False):
+                return self.replies.pop(0)
+
+        agent = CoderAgent("coder", "prompts/base/coder_agent.txt", ScriptedProvider(), verbose=False)
+        answer, _ = asyncio.run(agent.process("do it", None))
+        raw = agent.raw_answer_blocks(answer)
+        self.assertTrue(agent.get_success)
+        self.assertIn("RESULT-B", raw)
+        self.assertIn("Success: True", raw)
+        self.assertNotIn("FIRST-TRY", raw)
+        self.assertNotIn("Success: False", raw)
+
+    def test_reused_agent_and_unmatched_block_do_not_reuse_stale_results(self):
+        agent = make_bare_agent(Agent)
+        agent.tools = {"fake": FakeBlockTool()}
+        first_input = "First.\n```fake\na\n```\n```fake\nb\n```"
+        agent.execute_modules(first_input)
+        first_answer = agent.remove_blocks(first_input)
+        agent.last_answer = first_answer
+        first_raw = agent.raw_answer_blocks(first_answer)
+        self.assertIn("a", first_raw)
+        self.assertIn("b", first_raw)
+
+        # Second turn appends two new results; markers must point to indices 2 and 3.
+        second_input = "Second.\n```fake\nc\n```\n```fake\nd\n```"
+        agent.execute_modules(second_input)
+        second_answer = agent.remove_blocks(second_input)
+        self.assertIn("block:2", second_answer)
+        self.assertIn("block:3", second_answer)
+        agent.last_answer = second_answer
+        second_raw = agent.raw_answer_blocks(second_answer)
+        self.assertIn("c", second_raw)
+        self.assertIn("d", second_raw)
+        self.assertNotIn("output of a", second_raw)
+
+        # Turn where no tool executes must not fall back to block:0 from turn 1.
+        agent.tools = {}
+        unmatched_input = "Unmatched.\n```unknown\nx\n```"
+        agent.execute_modules(unmatched_input)
+        unmatched = agent.remove_blocks(unmatched_input)
+        agent.last_answer = unmatched
+        unmatched_raw = agent.raw_answer_blocks(unmatched)
+        self.assertNotIn("output of a", unmatched_raw)
+        self.assertIn("Unmatched.", unmatched_raw)
 
 
 if __name__ == "__main__":
