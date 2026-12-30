@@ -22,6 +22,8 @@ class TestEchoFilter(unittest.TestCase):
             ("the result is ready", "please the result is ready now"),
             ("yes that works", "yes that works."),
             ("yes that works.", "yes that works"),
+            ("yes that works", "yes, that works."),
+            ("yes, that works!", "yes that works"),
         ]:
             with self.subTest(text=text, spoken=spoken):
                 self.assertTrue(is_echo(text, spoken))
@@ -32,6 +34,7 @@ class TestEchoFilter(unittest.TestCase):
             ("", "the result is ready"),
             ("the result is ready", ""),
             ("the result", "the result is ready"),
+            ("value 314 now", "value 3.14 now"),
             ("please try again", "the result is ready"),
         ]:
             with self.subTest(text=text, spoken=spoken):

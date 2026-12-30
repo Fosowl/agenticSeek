@@ -27,8 +27,13 @@ def is_echo(text: str, last_spoken_text: str, min_consecutive_words: int = 3) ->
     if not text or not last_spoken_text:
         return False
     
-    # Normalize the transcribed text
-    normalized_text = " ".join(text.lower().split())
+    # Speech recognition may omit or insert sentence punctuation. Keep
+    # punctuation inside words and numbers (e.g. 3.14) intact.
+    def normalize(value: str) -> str:
+        return " ".join(re.sub(r"[,.!?]+(?=\s|$)", "", value.lower()).split())
+
+    normalized_text = normalize(text)
+    last_spoken_text = normalize(last_spoken_text)
     
     # Split into words
     text_words = normalized_text.split()
