@@ -44,6 +44,7 @@ class Agent():
         self.memory = None
         self.tools = {}
         self.blocks_result = []
+        self._blocks_start = 0
         self.success = True
         self.last_answer = ""
         self.last_reasoning = ""
@@ -230,7 +231,7 @@ class Agent():
                 continue
             pretty_print(line, color="output")
 
-    def remove_blocks(self, text: str) -> str:
+    def remove_blocks(self, text: str, start_idx: int = None) -> str:
         """
         Remove all code/query blocks within a tag from the answer text.
         """
@@ -238,7 +239,7 @@ class Agent():
         lines = text.split('\n')
         post_lines = []
         in_block = False
-        block_idx = 0
+        block_idx = getattr(self, "_blocks_start", 0) if start_idx is None else start_idx
         for line in lines:
             if tag in line and not in_block:
                 in_block = True
@@ -271,6 +272,7 @@ class Agent():
         if answer.startswith("```"):
             answer = "I will execute:\n" + answer # there should always be a text before blocks for the function that display answer
 
+        self._blocks_start = len(self.blocks_result)
         self.success = True
         for name, tool in self.tools.items():
             feedback = ""
