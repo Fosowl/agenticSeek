@@ -165,6 +165,7 @@ recover_last_session = True # whenever to recover the previous session
 save_session = True # whenever to remember the current session
 speak = False # text to speech
 listen = False # Speech to text, only for CLI, experimental
+stt_backend = vosk
 jarvis_personality = False # Whenever to use a more "Jarvis" like personality (experimental)
 languages = en zh # The list of languages, Text to speech will default to the first language on the list
 [BROWSER]
@@ -475,32 +476,33 @@ Next step: [Start services and run AgenticSeek](#Start-services-and-Run)
 
 ## Speech to Text
 
-Warning: speech to text only work in CLI mode at the moment.
+Voice input is available in the CLI and off by default. Set `listen = True` in the `[MAIN]` section of `config.ini` to use English Vosk. Older configurations keep this default.
 
-Please note that currently speech to text only work in english.
+### Optional local transcription with FunASR
 
-The speech-to-text functionality is disabled by default. To enable it, set the listen option to True in the config.ini file:
+For Mandarin, Cantonese, English, Japanese or Korean dictation, you can use [SenseVoiceSmall](https://huggingface.co/FunAudioLLM/SenseVoiceSmall) for completed utterances. Keep using English for confirmation and exit phrases. Update these two entries in `config.ini`.
 
-```
+```ini
+[MAIN]
 listen = True
+stt_backend = funasr
 ```
 
-When enabled, the speech-to-text feature listens for a trigger keyword, which is the agent's name, before it begins processing your input. You can customize the agent's name by updating the `agent_name` value in the *config.ini* file:
+Launch the CLI from the project root with the voice dependencies.
 
+```sh
+uv run --with vosk --with sounddevice --with funasr --with torchaudio cli.py
 ```
-agent_name = Friday
-```
 
-For optimal recognition, we recommend using a common English name like "John" or "Emma" as the agent name
+Linux may also need PortAudio (`libportaudio2` on Ubuntu). The first run downloads the English Vosk model and about 940 MB for SenseVoiceSmall from ModelScope. See the [model license](https://github.com/QwenAudio/SenseVoice/blob/main/MODEL_LICENSE.md). Transcription runs on the CPU. A standalone test with three clips peaked at 2.34 GiB of process memory, excluding the agent and browser.
 
-Once you see the transcript start to appear, say the agent's name aloud to wake it up (e.g., "Friday").
+Vosk still provides speech boundaries and partial results. SenseVoice runs after each pause, adding some latency. It supplies final text only. Keep turns under 30 seconds. Failed, empty or oversized turns are skipped so that an English first pass cannot accidentally issue a command. Set `stt_backend = vosk` to switch back.
 
-Speak your query clearly.
+### Voice commands
 
-End your request with a confirmation phrase to signal the system to proceed. Examples of confirmation phrases include:
-```
-"do it", "go ahead", "execute", "run", "start", "thanks", "would ya", "please", "okay?", "proceed", "continue", "go on", "do that", "go it", "do you understand?"
-```
+With `listen = True`, the CLI collects speech without waiting for the agent's name. Use a quiet space. A [confirmation phrase](sources/interaction.py) anywhere in a transcript can submit the request immediately, even `start` inside `restart`. For tasks that require review before sending, set `listen = False` and type the request.
+
+For a first test with SenseVoice, ask a short question such as “一加一等于几？” and pause. Check the `Heard:` line. If the CLI is still listening and the text is correct, say “okay” on its own in English. To discard a pending request and end the session, say “exit” on its own.
 
 ## Config
 
@@ -516,6 +518,7 @@ recover_last_session = False
 save_session = False
 speak = False
 listen = False
+stt_backend = vosk
 
 jarvis_personality = False
 languages = en zh # List of languages for TTS and potentially routing.
@@ -536,11 +539,12 @@ stealth_mode = False
         *   For local providers: e.g., `http://127.0.0.1:11434` for Ollama, `http://127.0.0.1:1234` for LM-Studio.
         *   For an LLM server on another machine: e.g., `x.x.x.x:11434` for remote Ollama, `http://x.x.x.x:8080` for a remote OpenAI-compatible server (see [Setup to run the LLM on your own server](#setup-to-run-the-llm-on-your-own-server)).
         *   For cloud APIs (`is_local = False`): This is often ignored or can be left blank, as the API endpoint is usually handled by the client library.
-    *   `agent_name`: Name of the AI assistant (e.g., Friday). Used as a trigger word for speech-to-text if enabled.
+    *   `agent_name`: Name of the assistant (e.g., Friday).
     *   `recover_last_session`: `True` to attempt to restore the previous session's state, `False` to start fresh.
     *   `save_session`: `True` to save the current session's state for potential recovery, `False` otherwise.
     *   `speak`: `True` to enable text-to-speech voice output, `False` to disable.
     *   `listen`: `True` to enable speech-to-text voice input (CLI mode only), `False` to disable.
+    *   `stt_backend`: `vosk` (default) or [`funasr`](#optional-local-transcription-with-funasr) for a second pass on completed speech.
     *   `work_dir`: **Crucial:** The directory where AgenticSeek will read/write files. **Ensure this path is valid and accessible on your system.**
     *   `jarvis_personality`: `True` to use a more "Jarvis-like" system prompt (experimental), `False` for the standard prompt.
     *   `languages`: A comma-separated list of languages (e.g., `en, zh, fr`). Used for TTS voice selection (defaults to the first) and can assist the LLM router. Avoid too many or very similar languages for router efficiency.

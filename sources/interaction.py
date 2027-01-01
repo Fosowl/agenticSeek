@@ -26,7 +26,8 @@ class Interaction:
                  tts_enabled: bool = True,
                  stt_enabled: bool = True,
                  recover_last_session: bool = False,
-                 langs: List[str] = ["en", "zh"]
+                 langs: List[str] = ["en", "zh"],
+                 stt_backend: str = "vosk",
                 ):
         self.is_active = True
         self.current_agent = None
@@ -36,6 +37,7 @@ class Interaction:
         self.agents = agents
         self.tts_enabled = tts_enabled
         self.stt_enabled = stt_enabled
+        self.stt_backend = stt_backend
         self.recover_last_session = recover_last_session
         self.router = AgentRouter(self.agents, supported_language=langs)
         self.ai_name = self.find_ai_name()
@@ -155,18 +157,18 @@ class Interaction:
         if self.stt is not None:
             return
         animate_thinking("Initializing speech recognition...", color="status")
-        self.stt = Speech2Text(lang="en-us")
+        self.stt = Speech2Text(lang="en-us", backend=self.stt_backend)
         self.stt.start_listening()
 
     def emit_status(self):
         """Print the current status of agenticSeek."""
         if self.stt_enabled:
-            pretty_print("Text-to-speech enabled", color="status")
-            pretty_print("Please speak very slowly and clearly for best results.", color="status")
+            pretty_print("Voice input enabled. No wake word is required.", color="status")
+            pretty_print("Confirmation phrases anywhere in your speech can submit a request.", color="status")
         pretty_print("AgenticSeek is ready.", color="status")
 
     def find_ai_name(self) -> str:
-        """Find the name of the default AI. It is required for STT as a trigger word."""
+        """Find the name of the default AI."""
         ai_name = "jarvis"
         for agent in self.agents:
             if agent.type == "casual_agent":
@@ -226,9 +228,8 @@ class Interaction:
 
     def transcription_job(self) -> str:
         """
-        Listen until the wake word is heard, then collect speech until a
-        confirmation phrase is detected. Returns the spoken query, or None
-        if the user said an exit phrase.
+        Collect speech until a transcript contains a confirmation phrase.
+        Return None on an exact exit phrase.
         """
         if self.stt is None:
             self.initialize_stt()
