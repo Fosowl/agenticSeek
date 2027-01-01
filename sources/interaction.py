@@ -163,12 +163,12 @@ class Interaction:
     def emit_status(self):
         """Print the current status of agenticSeek."""
         if self.stt_enabled:
-            pretty_print("Text-to-speech enabled", color="status")
-            pretty_print("Please speak very slowly and clearly for best results.", color="status")
+            pretty_print("Voice input enabled. No wake word is required.", color="status")
+            pretty_print("Confirmation phrases anywhere in your speech can submit a request.", color="status")
         pretty_print("AgenticSeek is ready.", color="status")
 
     def find_ai_name(self) -> str:
-        """Find the name of the default AI. It is required for STT as a trigger word."""
+        """Find the name of the default AI."""
         ai_name = "jarvis"
         for agent in self.agents:
             if agent.type == "casual_agent":
@@ -228,9 +228,8 @@ class Interaction:
 
     def transcription_job(self) -> str:
         """
-        Listen until the wake word is heard, then collect speech until a
-        confirmation phrase is detected. Returns the spoken query, or None
-        if the user said an exit phrase.
+        Collect speech until a transcript contains a confirmation phrase.
+        Return None on an exact exit phrase.
         """
         if self.stt is None:
             self.initialize_stt()

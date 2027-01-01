@@ -500,22 +500,9 @@ Vosk still provides speech boundaries and partial results. SenseVoice runs after
 
 ### Voice commands
 
-When enabled, the speech-to-text feature listens for a trigger keyword, which is the agent's name, before it begins processing your input. You can customize the agent's name by updating the `agent_name` value in the *config.ini* file:
+With `listen = True`, the CLI collects speech without waiting for the agent's name. Use a quiet space. A [confirmation phrase](sources/interaction.py) anywhere in a transcript can submit the request immediately, even `start` inside `restart`. For tasks that require review before sending, set `listen = False` and type the request.
 
-```
-agent_name = Friday
-```
-
-For optimal recognition, we recommend using a common English name like "John" or "Emma" as the agent name
-
-Once you see the transcript start to appear, say the agent's name aloud to wake it up (e.g., "Friday").
-
-Speak your query clearly.
-
-End your request with a confirmation phrase to signal the system to proceed. Examples of confirmation phrases include:
-```
-"do it", "go ahead", "execute", "run", "start", "thanks", "would ya", "please", "okay?", "proceed", "continue", "go on", "do that", "go it", "do you understand?"
-```
+For a first test with SenseVoice, ask a short question such as “一加一等于几？” and pause. Check the `Heard:` line. If the CLI is still listening and the text is correct, say “okay” on its own in English. To discard a pending request and end the session, say “exit” on its own.
 
 ## Config
 
@@ -552,7 +539,7 @@ stealth_mode = False
         *   For local providers: e.g., `http://127.0.0.1:11434` for Ollama, `http://127.0.0.1:1234` for LM-Studio.
         *   For an LLM server on another machine: e.g., `x.x.x.x:11434` for remote Ollama, `http://x.x.x.x:8080` for a remote OpenAI-compatible server (see [Setup to run the LLM on your own server](#setup-to-run-the-llm-on-your-own-server)).
         *   For cloud APIs (`is_local = False`): This is often ignored or can be left blank, as the API endpoint is usually handled by the client library.
-    *   `agent_name`: Name of the AI assistant (e.g., Friday). Used as a trigger word for speech-to-text if enabled.
+    *   `agent_name`: Name of the assistant (e.g., Friday).
     *   `recover_last_session`: `True` to attempt to restore the previous session's state, `False` to start fresh.
     *   `save_session`: `True` to save the current session's state for potential recovery, `False` otherwise.
     *   `speak`: `True` to enable text-to-speech voice output, `False` to disable.
